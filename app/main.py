@@ -1,5 +1,8 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from app.config import REPOSITORY_BACKEND
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.routes.alerts import router as alerts_router
 from app.routes.devices import router as devices_router
@@ -8,8 +11,35 @@ from app.services.device_service import DeviceService
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Device API")
-    app.state.device_service = DeviceService(InMemoryDeviceRepository())
+    repository_backend = REPOSITORY_BACKEND
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if repository_backend == "mongo":
+            from app.db.collections import ensure_indexes
+            from app.db.mongo import close_mongo_client, get_db
+
+            ensure_indexes(get_db())
+        try:
+            yield
+        finally:
+            if repository_backend == "mongo":
+                close_mongo_client()
+
+    app = FastAPI(title="Device API", lifespan=lifespan)
+    if repository_backend == "mongo":
+        from app.db.mongo import get_db
+        from app.repositories.mongo_device_repository import MongoDeviceRepository
+
+        repository = MongoDeviceRepository(get_db())
+    elif repository_backend == "mysql":
+        from app.repositories.mysql_device_repository import MySqlDeviceRepository
+
+        repository = MySqlDeviceRepository()
+    else:
+        repository = InMemoryDeviceRepository()
+
+    app.state.device_service = DeviceService(repository)
     app.include_router(devices_router)
     app.include_router(alerts_router)
     app.include_router(health_router)

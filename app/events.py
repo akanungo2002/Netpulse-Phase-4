@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import TypeVar
 
 from app.models import AlertResponse, DeviceResponse
-from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.device_repository import DeviceRepository
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ class EventBus:
             handler(event)
 
 
-def create_offline_alert(repository: InMemoryDeviceRepository, device_id: str) -> None:
+def create_offline_alert(repository: DeviceRepository, device_id: str) -> None:
     device = repository.get_device(device_id)
     device_name = device.name if device is not None else str(device_id)
     alert = AlertResponse(
