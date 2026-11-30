@@ -10,6 +10,31 @@ from app.models import AlertResponse, DeviceResponse, StatusUpdate
 from app.repositories.device_repository import InMemoryDeviceRepository
 
 
+def test_cors_allows_vite_origin_only() -> None:
+    client = TestClient(create_app())
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type, authorization",
+    }
+
+    preflight = client.options("/devices", headers=headers)
+    assert preflight.status_code == 200
+    assert preflight.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert preflight.headers["access-control-allow-credentials"] == "true"
+    assert "POST" in preflight.headers["access-control-allow-methods"]
+    assert preflight.headers["access-control-allow-headers"] == "content-type, authorization"
+
+    response = client.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+    headers["Origin"] = "http://example.com"
+    rejected = client.options("/devices", headers=headers)
+    assert rejected.status_code == 400
+    assert "access-control-allow-origin" not in rejected.headers
+
+
 def test_device_lifecycle() -> None:
     client = TestClient(create_app())
 

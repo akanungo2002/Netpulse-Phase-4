@@ -2,6 +2,26 @@
 
 A FastAPI modular monolith for device registration and offline alerts.
 
+The monorepo contains the FastAPI application in `backend/` and the React + Vite application in `frontend/`.
+
+## Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite serves the frontend at <http://localhost:5173> by default.
+
+## Backend
+
+Run the following backend commands from the `backend/` directory:
+
+```bash
+cd backend
+```
+
 ## Run in memory
 
 ```bash
