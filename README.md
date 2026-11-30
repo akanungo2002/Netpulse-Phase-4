@@ -9,10 +9,24 @@ The monorepo contains the FastAPI application in `backend/` and the React + Vite
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 Vite serves the frontend at <http://localhost:5173> by default.
+Start the backend separately on port 8000. The frontend lists and registers devices,
+updates device status, and displays offline alerts. The API does not expose a delete endpoint.
+The default in-memory backend loses its data when the server restarts.
+
+## Contract-First Copilot Prompt
+
+Attach the actual schema and route files in Copilot Chat or Edits, for example:
+
+```text
+Read #file:backend/app/models.py and #file:backend/app/routes/devices.py.
+Create typed device API functions and a React page to list and register devices,
+with loading, validation, and error states. Match the existing FastAPI contract.
+```
 
 ## Backend
 
