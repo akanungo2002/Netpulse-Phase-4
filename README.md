@@ -108,6 +108,35 @@ python -m pytest -q
 
 Swagger is available at <http://127.0.0.1:8000/docs> and the contract at <http://127.0.0.1:8000/openapi.json>.
 
+## Async SQLAlchemy workbook lab
+
+The separate `backend/fastapi_sqlalchemy_lab.py` module implements the async
+FastAPI + SQLAlchemy 2.0 exercise from the workbook. Install the backend
+requirements first; the lab uses SQLite by default, so it can be run without a
+MySQL server:
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
+uvicorn fastapi_sqlalchemy_lab:app --reload
+```
+
+The lab creates `netpulse_lab.db` in the current directory and exposes
+`POST /devices`, `GET /devices`, and `PATCH /devices/{device_id}/status`.
+To use MySQL instead, set `DATABASE_URL` to a SQLAlchemy async MySQL URL using
+the `mysql+aiomysql` dialect, with credentials, host, port, database name, and
+the `utf8mb4` charset, before starting Uvicorn. Keep real credentials in your
+environment rather than source control. Run the lab's SQLite integration tests
+from `backend/` with:
+
+```bash
+python -m pytest -q tests/test_fastapi_sqlalchemy.py
+```
+
+For MySQL integration tests, set `TEST_DATABASE_URL` to a dedicated test
+database URL before running the same command; the test fixture recreates that
+database's lab tables for each test.
+
 ## Architecture
 
 - Routes validate HTTP input and translate service exceptions to 404/409 responses.
