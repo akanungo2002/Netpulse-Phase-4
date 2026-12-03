@@ -123,6 +123,9 @@ uvicorn fastapi_sqlalchemy_lab:app --reload
 
 The lab creates `netpulse_lab.db` in the current directory and exposes
 `POST /devices`, `GET /devices`, and `PATCH /devices/{device_id}/status`.
+It also provides an onboarding saga at `POST /sagas/onboarding`, with status and
+compensation recovery endpoints. See [presention.md](presention.md) for the
+workflow, examples, tests, and lab limitations.
 To use MySQL instead, set `DATABASE_URL` to a SQLAlchemy async MySQL URL using
 the `mysql+aiomysql` dialect, with credentials, host, port, database name, and
 the `utf8mb4` charset, before starting Uvicorn. Keep real credentials in your

@@ -97,6 +97,8 @@ class DeviceRead(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from app.sagas import models as saga_models
+
     try:
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -181,3 +183,46 @@ async def update_device_status(device_id: int, new_status: str, db: DBSession):
             )
         )
     return node
+
+
+class OnboardingCreate(DeviceCreate):
+    offline_threshold: int = Field(default=3, ge=1)
+    correlation_id: str | None = Field(default=None, max_length=36)
+
+
+def get_saga_sessions():
+    return AsyncSessionLocal
+
+
+@app.post("/sagas/onboarding", status_code=status.HTTP_201_CREATED)
+async def start_onboarding(payload: OnboardingCreate, sessions=Depends(get_saga_sessions)):
+    from app.sagas.orchestrator import TargetOnboardingSaga
+
+    saga_id = await TargetOnboardingSaga(sessions).start(
+        payload.model_dump(exclude={"correlation_id"}), payload.correlation_id
+    )
+    return await get_onboarding(saga_id, sessions)
+
+
+@app.get("/sagas/onboarding/{saga_id}")
+async def get_onboarding(saga_id: str, sessions=Depends(get_saga_sessions)):
+    from app.sagas.models import SagaExecution
+
+    async with sessions() as session:
+        saga = await session.get(SagaExecution, saga_id)
+        if saga is None:
+            raise HTTPException(status_code=404, detail="Saga not found")
+        return {"saga_id": saga.saga_id, "correlation_id": saga.correlation_id,
+                "status": saga.status, "current_step": saga.current_step,
+                "error_reason": saga.error_reason}
+
+
+@app.post("/sagas/onboarding/{saga_id}/resume")
+async def resume_onboarding(saga_id: str, sessions=Depends(get_saga_sessions)):
+    from app.sagas.orchestrator import SagaStepError, TargetOnboardingSaga
+
+    try:
+        await TargetOnboardingSaga(sessions).resume_failed_compensation(saga_id)
+    except SagaStepError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    return await get_onboarding(saga_id, sessions)
